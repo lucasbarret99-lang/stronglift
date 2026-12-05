@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mi rutina de gym</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: directo, de pizarra de gimnasio. IDEA: planilla de rutina pegada en la pared del gym.
+   PICTURE: filas con rueda de peso tipo odómetro y el tic al lado; calendario de asistencia.
+   COLOUR: hierro negro, tiza, rojo de disco de 25 kg, verde de hecho.
+   TYPE: Barlow Condensed para pesos y nombres, Barlow para texto. LAYOUT: una columna de filas; pestañas arriba. */
+:root{color-scheme:light dark;--bg:light-dark(#f2f1ee,#121212);--card:light-dark(#fff,#1d1d1d);--ink:light-dark(#151515,#f2f1ee);--mute:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#e2e0db,#2c2c2c);--red:#e2231a;--ok:#1f9d55}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Impact,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:#151515;color:#f2f1ee;padding:20px max(5vw,16px) 0}
+.top-in{max-width:760px;margin:auto}
+.tr{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:end;justify-content:space-between}
+h1{margin:0;font-size:clamp(34px,7vw,46px);line-height:1;font-weight:800}
+h1 span{color:var(--red)}
+.prog{font-size:15px;color:#bdbdbd}
+.bar{height:6px;background:#333;border-radius:3px;margin-top:6px;width:170px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--red);width:0;transition:width .3s}
+.tabs{display:flex;gap:4px;margin-top:16px}
+.tab{background:none;border:0;padding:10px 18px;min-height:44px;color:#9a9a9a;font:800 20px "Barlow Condensed",sans-serif;border-bottom:3px solid transparent}
+.tab[aria-selected=true]{color:#fff;border-color:var(--red)}
+</style>
+<header class="top"><div class="top-in">
+  <div class="tr">
+    <h1>Mi <span>rutina</span></h1>
+    <div><div class="prog" id="prog">0 de 7 hechos</div><div class="bar"><i id="pbar"></i></div></div>
+  </div>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="t-rutina" aria-selected="true" data-v="rutina">Rutina</button>
+    <button class="tab" role="tab" id="t-cal" aria-selected="false" data-v="cal">Calendario</button>
+  </div>
+</div></header>
+
+<style>
+.view{max-width:760px;margin:auto;padding:16px max(4vw,12px) 40px}
+.view[hidden]{display:none}
+.rows{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 116px 52px;gap:12px;align-items:center;padding:10px 12px 10px 14px;border-top:1px solid var(--line);transition:background .2s}
+.row:first-child{border-top:0}
+.row.done{background:light-dark(#eef8f1,#15261b)}
+.nm{display:flex;gap:10px;align-items:center}
+.idx{width:28px;height:28px;border-radius:50%;background:#151515;color:#fff;display:grid;place-items:center;font:800 15px "Barlow Condensed",sans-serif;flex:none}
+:root[data-theme=dark] .idx{background:#333}
+h2{margin:0;font-size:21px;line-height:1.05;font-weight:800}
+h2::first-letter{text-transform:uppercase}
+.prev{font-size:13px;color:var(--mute);margin-top:2px}
+.prev.up b{color:var(--ok)}
+.wheel{position:relative;height:120px;border-radius:12px;background:#151515;overflow:hidden}
+.wheel ul{list-style:none;margin:0;padding:40px 0;height:100%;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain}
+.wheel ul::-webkit-scrollbar{display:none}
+.wheel li{height:40px;display:flex;align-items:center;justify-content:center;scroll-snap-align:center;font:600 20px "Barlow Condensed",sans-serif;color:#6d6d6d;white-space:nowrap}
+.wheel li.on{color:#fff;font-size:30px;font-weight:800}
+.wheel li small{font-size:.5em;margin-left:3px;font-weight:600}
+.wheel li.on small{color:var(--red)}
+.wheel::before,.wheel::after{content:"";position:absolute;left:0;right:0;height:40px;pointer-events:none;z-index:1}
+.wheel::before{top:0;background:linear-gradient(#151515,rgba(21,21,21,0))}
+.wheel::after{bottom:0;background:linear-gradient(rgba(21,21,21,0),#151515)}
+.lens{position:absolute;left:6px;right:6px;top:40px;height:40px;border-top:2px solid var(--red);border-bottom:2px solid var(--red);pointer-events:none;border-radius:3px}
+.chk{width:52px;height:52px;border-radius:14px;border:2px solid var(--line);background:none;display:grid;place-items:center}
+.chk svg{opacity:.2}
+.done .chk{background:var(--ok);border-color:var(--ok);color:#fff}.done .chk svg{opacity:1}
+.hint{font-size:13px;color:var(--mute);margin:10px 4px 0}
+@media(max-width:400px){.row{grid-template-columns:minmax(0,1fr) 100px 48px;gap:8px;padding-left:10px}.idx{display:none}h2{font-size:19px}.chk{width:48px;height:48px}}
+</style>
+<section class="view" id="v-rutina">
+  <div class="rows" id="list"></div>
+  <p class="hint">Deslizá la rueda para cambiar el peso de a 2,5 kg. Cuando marcás un ejercicio, el día de hoy queda registrado en el calendario.</p>
+</section>
+
+<style>
+.cal{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.ch{display:flex;align-items:center;gap:8px}
+.ch h3{margin:0;flex:1;text-align:center;font-size:26px;font-weight:800;text-transform:capitalize}
+.nav{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:20px}
+.big{text-align:center;margin:6px 0 14px;color:var(--mute)}
+.big b{display:block;font:800 clamp(44px,10vw,60px)/1 "Barlow Condensed",sans-serif;color:var(--red)}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.dw{text-align:center;font-size:13px;color:var(--mute);padding-bottom:2px}
+.d{aspect-ratio:1;border-radius:10px;border:1px solid var(--line);background:none;display:grid;place-items:center;font:600 17px "Barlow Condensed",sans-serif;min-height:40px}
+.d.go{background:var(--red);border-color:var(--red);color:#fff;font-weight:800}
+.d.today{outline:2px solid var(--ink);outline-offset:1px}
+.d.fut{opacity:.35}
+.yr{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.yr h3{margin:0 0 10px;font-size:22px;font-weight:800}
+.mr{display:grid;grid-template-columns:44px minmax(0,1fr) 34px;gap:10px;align-items:center;font-size:14px;padding:3px 0}
+.mr span:first-child{text-transform:capitalize;color:var(--mute)}
+.mt{height:14px;background:var(--bg);border-radius:7px;overflow:hidden}
+.mt i{display:block;height:100%;background:var(--red);border-radius:7px}
+.mr b{text-align:right;font-family:"Barlow Condensed",sans-serif;font-size:18px}
+</style>
+<section class="view" id="v-cal" hidden>
+  <div class="cal">
+    <div class="ch"><button class="nav" id="mprev" aria-label="Mes anterior">‹</button><h3 id="mname"></h3><button class="nav" id="mnext" aria-label="Mes siguiente">›</button></div>
+    <div class="big"><b id="mcount">0</b><span id="mlabel">días fuiste este mes</span></div>
+    <div class="grid" id="grid"></div>
+  </div>
+  <p class="hint">Tocá un día para marcarlo o desmarcarlo a mano.</p>
+  <div class="yr"><h3 id="yname"></h3><div id="ylist"></div></div>
+</section>
+
+<script>
+{
+const EX=["sentadilla","press plano","vuelo lateral","bíceps","dorsalera doble agarre","jalón","tríceps cable"];
+const STEP=2.5,MAX=200,H=40,VALS=Array.from({length:MAX/STEP+1},(_,i)=>i*STEP);
+const KEY="rutina-gym-v2";
+const MES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const fmt=v=>(Number.isInteger(v)?String(v):v.toFixed(1)).replace(".",",");
+const today=ymd(new Date());
+
+let st;
+try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!st||!st.ex){
+  let old;try{old=JSON.parse(localStorage.getItem("rutina-gym-v1"))}catch(e){}
+  st={day:today,days:{},ex:EX.map((n,i)=>({w:old?.ex?.[i]?.w??20,prev:old?.ex?.[i]?.prev??null,done:false}))};
+}
+if(st.day!==today){st.ex.forEach(e=>{if(e.done||e.prev==null)e.prev=e.w;e.done=false});st.day=today}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+save();
+
+/* ---- Rutina ---- */
+const list=document.getElementById("list");
+list.innerHTML=EX.map((n,i)=>`
+<div class="row" id="c${i}">
+  <div><div class="nm"><span class="idx">${i+1}</span><h2>${n}</h2></div><div class="prev" id="p${i}"></div></div>
+  <div class="wheel"><ul id="w${i}" tabindex="0" aria-label="Peso de ${n}, flechas para cambiar">${VALS.map(v=>`<li>${fmt(v)}<small>kg</small></li>`).join("")}</ul><div class="lens"></div></div>
+  <button class="chk" data-i="${i}" aria-label="Marcar ${n} como hecho"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button>
+</div>`).join("");
+
+function paint(i){
+  const e=st.ex[i],ul=document.getElementById("w"+i),k=Math.round(e.w/STEP);
+  [...ul.children].forEach((li,j)=>li.classList.toggle("on",j===k));
+  const p=document.getElementById("p"+i);p.textContent="";p.className="prev";
+  if(e.prev!=null&&e.prev!==e.w){
+    const d=e.w-e.prev;if(d>0)p.classList.add("up");
+    p.append("Antes "+fmt(e.prev)+" kg ");const b=document.createElement("b");b.textContent=(d>0?"+":"−")+fmt(Math.abs(d));p.append(b);
+  }else if(e.prev!=null){p.textContent="Igual que la vez pasada"}
+  document.getElementById("c"+i).classList.toggle("done",e.done);
+  document.querySelector(`#c${i} .chk`).setAttribute("aria-pressed",e.done);
+}
+function progress(){
+  const n=st.ex.filter(e=>e.done).length;
+  document.getElementById("prog").textContent=`${n} de ${EX.length} hechos hoy`;
+  document.getElementById("pbar").style.width=(n/EX.length*100)+"%";
+}
+function setW(i,v,scroll){
+  v=Math.min(MAX,Math.max(0,Math.round(v/STEP)*STEP));
+  st.ex[i].w=v;save();paint(i);
+  if(scroll)document.getElementById("w"+i).scrollTo({top:(v/STEP)*H,behavior:"smooth"});
+}
+EX.forEach((_,i)=>{
+  const ul=document.getElementById("w"+i);let t;
+  ul.addEventListener("scroll",()=>{
+    const k=Math.round(ul.scrollTop/H);
+    [...ul.children].forEach((li,j)=>li.classList.toggle("on",j===k));
+    clearTimeout(t);t=setTimeout(()=>{const v=VALS[k];if(v!==undefined&&v!==st.ex[i].w)setW(i,v)},120);
+  },{passive:true});
+  ul.addEventListener("keydown",ev=>{
+    if(ev.key==="ArrowUp"){ev.preventDefault();setW(i,st.ex[i].w+STEP,1)}
+    if(ev.key==="ArrowDown"){ev.preventDefault();setW(i,st.ex[i].w-STEP,1)}
+  });
+  paint(i);
+});
+const syncWheels=()=>EX.forEach((_,i)=>{document.getElementById("w"+i).scrollTop=(st.ex[i].w/STEP)*H});
+requestAnimationFrame(syncWheels);
+progress();
+
+list.addEventListener("click",ev=>{
+  const b=ev.target.closest(".chk");if(!b)return;const i=+b.dataset.i;
+  st.ex[i].done=!st.ex[i].done;
+  if(st.ex[i].done)st.days[today]=true;
+  save();paint(i);progress();
+});
+
+/* ---- Calendario ---- */
+const now=new Date();let cy=now.getFullYear(),cm=now.getMonth();
+const countMonth=(y,m)=>Object.keys(st.days).filter(k=>st.days[k]&&k.startsWith(`${y}-${pad(m+1)}-`)).length;
+function renderCal(){
+  document.getElementById("mname").textContent=`${MES[cm]} ${cy}`;
+  const n=countMonth(cy,cm);
+  document.getElementById("mcount").textContent=n;
+  document.getElementById("mlabel").textContent=n===1?"día fuiste en "+MES[cm]:"días fuiste en "+MES[cm];
+  const first=(new Date(cy,cm,1).getDay()+6)%7,len=new Date(cy,cm+1,0).getDate();
+  let h=["L","M","M","J","V","S","D"].map(d=>`<div class="dw">${d}</div>`).join("");
+  for(let i=0;i<first;i++)h+="<div></div>";
+  for(let d=1;d<=len;d++){
+    const k=`${cy}-${pad(cm+1)}-${pad(d)}`,go=!!st.days[k];
+    h+=`<button class="d${go?" go":""}${k===today?" today":""}${k>today?" fut":""}" data-k="${k}" aria-pressed="${go}" aria-label="${d} de ${MES[cm]}${go?", fuiste":""}">${d}</button>`;
+  }
+  document.getElementById("grid").innerHTML=h;
+  document.getElementById("yname").textContent=`Días por mes en ${cy}`;
+  const counts=MES.map((_,m)=>countMonth(cy,m)),mx=Math.max(1,...counts);
+  document.getElementById("ylist").innerHTML=MES.map((m,j)=>`<div class="mr"><span>${m.slice(0,3)}</span><div class="mt"><i style="width:${counts[j]/mx*100}%"></i></div><b>${counts[j]}</b></div>`).join("")+
+    `<div class="mr" style="border-top:1px solid var(--line);margin-top:6px;padding-top:8px"><span>Total</span><span></span><b>${counts.reduce((a,b)=>a+b,0)}</b></div>`;
+}
+document.getElementById("grid").addEventListener("click",ev=>{
+  const b=ev.target.closest(".d");if(!b)return;const k=b.dataset.k;
+  if(st.days[k])delete st.days[k];else st.days[k]=true;save();renderCal();
+});
+document.getElementById("mprev").addEventListener("click",()=>{cm--;if(cm<0){cm=11;cy--}renderCal()});
+document.getElementById("mnext").addEventListener("click",()=>{cm++;if(cm>11){cm=0;cy++}renderCal()});
+renderCal();
+
+/* ---- Pestañas ---- */
+function show(v){
+  document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.v===v));
+  document.getElementById("v-rutina").hidden=v!=="rutina";
+  document.getElementById("v-cal").hidden=v!=="cal";
+  if(v==="rutina")requestAnimationFrame(syncWheels);else renderCal();
+  try{history.replaceState(null,"","#"+v)}catch(e){}
+}
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>show(t.dataset.v)));
+if(location.hash==="#cal")show("cal");
+}
+</script>
+</body>
+</html>
